@@ -16,7 +16,45 @@ Accepted at **ICRA 2025**
 - [ ] Training instructions
 
 
-## Install
+## Install as a package (ll4ma-lab fork)
+
+This fork can be installed as the `quber` package for inference, e.g. as a dependency of
+[ll4ma_perception](https://github.com/ll4ma-lab/ll4ma_perception). Only `quber/` is packaged;
+`eval/` stays a set of scripts. detectron2 is not on PyPI, so the consuming project must say where
+to get it. With uv:
+
+```toml
+[project]
+dependencies = ["quber"]
+
+[tool.uv.sources]
+quber = { git = "https://github.com/ll4ma-lab/QuBER.git", branch = "packaging" }
+detectron2 = { git = "https://github.com/facebookresearch/detectron2.git", rev = "1e3e13bbf607b54f62205c4c33922521822fb298" }
+
+[tool.uv.extra-build-dependencies]
+detectron2 = [{ requirement = "torch", match-runtime = true }]
+```
+
+```python
+import quber
+from quber.predictor import QuBERPredictor
+
+predictor = QuBERPredictor(quber.default_config_path(), weights_file="quber.pth", verbose=False)
+```
+
+Changes from upstream:
+- `quber/configs/quber.yaml` (also at `configs/quber.yaml`): `ERROR_TYPE: "e3"` and `EEE_MASK_ON: False`,
+  so the config matches the released checkpoint.
+- `quber/data/__init__.py` registers only the metadata needed at inference time (the `datasets`
+  module was never released).
+- `import quber` no longer imports the training-only mappers/evaluator eagerly, so inference does not
+  need panopticapi, pyfastnoisesimd or pycocotools (they are in the `train` extra).
+- `QuBERPredictor` honours `weights_file`, takes `device` and `verbose`; `lmffNet` takes `device` and
+  loads on CPU first.
+- `eval/preprocess_utils.py` moved to `quber/preprocess_utils.py` (a shim remains).
+- Fixes: `np.bool` (removed in numpy 1.24); `SAM.predict` crashed on any dataset except OCID.
+
+## Install (original instructions)
 Tested on Ubuntu, PyTorch 1.10, CUDA 11.3, 
 ```
 conda create -n quber python=3.8

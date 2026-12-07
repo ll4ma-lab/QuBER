@@ -4,18 +4,19 @@ import cv2
 import imageio
 import numpy as np
 from quber.lmffnet import LMFFNet
-from eval.preprocess_utils import standardize_image, inpaint_depth, normalize_depth, array_to_tensor
+from quber.preprocess_utils import standardize_image, inpaint_depth, normalize_depth, array_to_tensor
 w, h = 320, 240
 W, H = 640, 480
 
     
 class lmffNet():
 
-    def __init__(self, weight_path='./ckpts/rgbd_lmffnet.pth'):
-        checkpoint = torch.load(os.path.join(weight_path))
+    def __init__(self, weight_path='./ckpts/rgbd_lmffnet.pth', device='cuda'):
+        self.device = torch.device(device)
+        checkpoint = torch.load(os.path.join(weight_path), map_location='cpu', weights_only=True)
         self.fg_model = LMFFNet()
         self.fg_model.load_state_dict(checkpoint['model'])
-        self.fg_model.cuda()
+        self.fg_model.to(self.device)
         self.fg_model.eval()
 
     def predict(self, rgb_path, depth_path):
@@ -36,7 +37,7 @@ class lmffNet():
         fg_rgb_input = array_to_tensor(fg_rgb_input).unsqueeze(0)
         fg_input = array_to_tensor(depth_img).unsqueeze(0) / 255
         fg_input = torch.cat([fg_rgb_input, fg_input], 1)
-        fg_output = self.fg_model(fg_input.cuda())
+        fg_output = self.fg_model(fg_input.to(self.device))
         fg_output = fg_output.cpu().data[0].numpy().transpose(1, 2, 0)
         fg_output = np.asarray(np.argmax(fg_output, axis=2), dtype=np.uint8)
 

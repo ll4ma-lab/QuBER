@@ -6,22 +6,20 @@ import cv2
 import torch
 import os
 from tqdm import tqdm
-from pycocotools import mask as m
 
 # import some common detectron2 utilities
 from detectron2.config import CfgNode as CN
 from detectron2.engine import DefaultPredictor
 from detectron2.config import get_cfg
 from detectron2.utils.visualizer import Visualizer, ColorMode
-from detectron2.data import MetadataCatalog, build_detection_test_loader
+from detectron2.data import MetadataCatalog
 from detectron2.projects.deeplab import add_deeplab_config
 from detectron2.modeling import build_model
 from detectron2.checkpoint import DetectionCheckpointer
 import detectron2.data.transforms as T
 
 # import Mask2Former project
-from quber import add_maskformer2_config, add_mask_refiner_config, add_panoptic_deeplab_config, PerturbedPanopticDatasetMapper
-from quber.data.dataset_mappers.target_generator import *
+from quber import add_mask_refiner_config, add_panoptic_deeplab_config
 
 import typing
 from collections import defaultdict
@@ -144,82 +142,28 @@ def parameter_count_table(model: nn.Module, max_depth: int = 3) -> str:
 
 
 
-class Predictor():
-
-    def __init__(self, config_file, dataset_name):
-
-        self.config_file = config_file
-        print('predicting with config file: ', config_file)
-        self.cfg = get_cfg()
-
-        add_deeplab_config(self.cfg)
-        add_panoptic_deeplab_config(self.cfg)
-        self.cfg.merge_from_file(config_file)
-        self.cfg.MODEL.WEIGHTS = config_file.replace('.yaml', '/model_final.pth').replace('configs', 'output')
-
-        self.model = build_model(self.cfg)
-        self.model.eval()
-        if len(self.cfg.DATASETS.TEST):
-            self.metadata = MetadataCatalog.get(self.cfg.DATASETS.TEST[0])
-
-        checkpointer = DetectionCheckpointer(self.model)
-        checkpointer.load(self.cfg.MODEL.WEIGHTS)
-
-
-        self.aug = T.ResizeShortestEdge(
-            [self.cfg.INPUT.MIN_SIZE_TEST, self.cfg.INPUT.MIN_SIZE_TEST], self.cfg.INPUT.MAX_SIZE_TEST
-        )
-
-        self.input_format = self.cfg.INPUT.FORMAT
-        assert self.input_format in ["RGB", "BGR"], self.input_format
-
-        mapper = PerturbedInstanceDatasetMapper(self.cfg, False)
-        self.loader = build_detection_test_loader(self.cfg, dataset_name, mapper=mapper)
-        self.n_images = len(self.loader)
-        # print('Number of images: {}'.format(self.n_images))
-        self.metadata = MetadataCatalog.get(dataset_name)
-        self.output_dir = '{}/visualization'.format(self.config_file[:-5].replace("configs", "output"))
-        os.makedirs(self.output_dir, exist_ok=True)
-        print('Output directory: {}'.format(self.output_dir))
-
-    def predict(self, idx):
-        
-        inputs = [self.loader.dataset[idx]]
-        outputs = self.model(inputs)[0]
-        im = inputs[0]["image"].permute(1, 2, 0).numpy()
-        v = Visualizer(im[:, :, ::-1], self.metadata, scale=1.2)
-        instance_result = v.draw_instance_predictions(outputs["instances"].to("cpu")).get_image()
-        result = instance_result[:, :, ::-1]
-        if 'maskreformer' in self.config_file:
-            perturbed_masks = inputs[0]['perturbed_segmentation']
-            perturbed_masks = [m.decode(perturbed_mask) for perturbed_mask in perturbed_masks]
-            visualizer = Visualizer(im[:, :, ::-1], self.metadata, scale=1.2)
-            viz = visualizer.overlay_instances(masks=perturbed_masks, alpha=1.0)
-            perturbed_mask_viz = viz.get_image()[:, :, ::-1]
-            result = np.hstack((result, perturbed_mask_viz))
-        cv2.imwrite(self.output_dir +'/{}.png'.format(idx), result)
-
-    def predict_all(self):
-        for idx in tqdm(range(self.n_images)):
-            self.predict(idx)
-
-
 class QuBERPredictor():
 
-    def __init__(self, config_file, dataset_name='uoais_sim_val_panoptic', weights_file=None):
+    def __init__(self, config_file, dataset_name='uoais_sim_val_panoptic', weights_file=None, device=None,
+                 verbose=True):
         # add configs and load config file and weights
         self.cfg = get_cfg()
         add_panoptic_deeplab_config(self.cfg)
         add_mask_refiner_config(self.cfg)
-        self.cfg.merge_from_file(config_file)
-     
+        self.cfg.merge_from_file(str(config_file))
+        if weights_file is not None:
+            self.cfg.MODEL.WEIGHTS = str(weights_file)
+        if device is not None:
+            self.cfg.MODEL.DEVICE = str(device)
+
         # load model
         self.model = build_model(self.cfg)
         self.model.eval()
         if len(self.cfg.DATASETS.TEST):
             self.metadata = MetadataCatalog.get(self.cfg.DATASETS.TRAIN[0])
 
-        print('Loading weights file: ', self.cfg.MODEL.WEIGHTS )
+        if verbose:
+            print('Loading weights file: ', self.cfg.MODEL.WEIGHTS)
         checkpointer = DetectionCheckpointer(self.model)
         checkpointer.load(self.cfg.MODEL.WEIGHTS)
         # set ipnuts
@@ -229,7 +173,6 @@ class QuBERPredictor():
         self.input_format = self.cfg.INPUT.FORMAT
         assert self.input_format in ["RGB", "BGR"], self.input_format
 
-        mapper = PerturbedPanopticDatasetMapper(self.cfg, False)
         # self.loader = build_detection_test_loader(self.cfg, dataset_name, mapper=mapper)
         # self.n_images = len(self.loader)
         # print('Number of images: {}'.format(self.n_images))
@@ -247,7 +190,8 @@ class QuBERPredictor():
 
         self.depth_on = self.cfg.INPUT.DEPTH_ON
         self.rgb_on = self.cfg.INPUT.RGB_ON
-        print('Num of parameters:',  parameter_count_table(self.model, 10))
+        if verbose:
+            print('Num of parameters:', parameter_count_table(self.model, 10))
 
 
 

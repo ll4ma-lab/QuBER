@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quber"
+version = "0.1.0"
+description = "QuBER: quadruple boundary error refinement for unseen object instance segmentation (ll4ma-lab fork, packaged for inference)"
+readme = "README.md"
+requires-python = ">=3.9"
+# detectron2 is not on PyPI. Consumers must provide it, e.g. with uv:
+#   [tool.uv.sources]
+#   detectron2 = { git = "https://github.com/facebookresearch/detectron2.git", rev = "1e3e13bbf607b54f62205c4c33922521822fb298" }
+#   [tool.uv.extra-build-dependencies]
+#   detectron2 = [{ requirement = "torch", match-runtime = true }]
+dependencies = [
+    "torch",
+    "torchvision",
+    "detectron2",
+    "fvcore",
+    "monai",
+    "numpy<2",
+    "opencv-python",
+    "imageio",
+    "tabulate",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+# Only needed for training / the benchmark scripts in eval/.
+train = ["panopticapi", "pyfastnoisesimd", "pycocotools", "scipy"]
+
+[tool.setuptools.packages.find]
+include = ["quber*"]
+
+[tool.setuptools.package-data]
+quber = ["configs/*.yaml"]
