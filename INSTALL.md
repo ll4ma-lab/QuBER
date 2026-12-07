@@ -29,6 +29,4 @@ cd uoais && python setup.py install build
 pip install segmentation_refinement
 ```
 
-ssh -i AICA_490.pem ubuntu@114.110.134.10
 
-rsync -avz -e "ssh -i ~AICA_490.pem" mix-object-tote ubuntu@114.110.134.10:/data/seunghyeok_back/armbench
