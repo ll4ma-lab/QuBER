@@ -46,7 +46,7 @@ class QuBER():
         depth_img = cv2.resize(depth_img, (W, H), interpolation=cv2.INTER_NEAREST)
         depth_img = inpaint_depth(depth_img)
 
-        if initial_masks.dtype == np.bool:
+        if initial_masks.dtype == bool:
             initial_masks = np.uint8(initial_masks) * 255
 
         start_time = time.time()

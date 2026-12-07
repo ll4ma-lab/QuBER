@@ -65,7 +65,8 @@ class SAM():
         depth_img = normalize_depth(depth_img)
         depth_img = cv2.resize(depth_img, (self.W, self.H), interpolation=cv2.INTER_NEAREST)
         depth_img = inpaint_depth(depth_img)
-        
+
+        zero_depth = np.zeros((self.H, self.W), dtype=bool)
         if self.dataset == 'OCID':
             _depth_img = imageio.imread(depth_path)
             zero_depth = np.where(_depth_img == 0, True, False)
