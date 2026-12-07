@@ -18,7 +18,8 @@ Accepted at **ICRA 2025**
 
 ## Install as a package (ll4ma-lab fork)
 
-This fork can be installed as the `quber` package for inference, e.g. as a dependency of
+These changes live on the **`ll4ma` branch** of ll4ma-lab/QuBER (`main` tracks upstream). On that
+branch, this fork can be installed as the `quber` package for inference, e.g. as a dependency of
 [ll4ma_perception](https://github.com/ll4ma-lab/ll4ma_perception). Only `quber/` is packaged;
 `eval/` stays a set of scripts. detectron2 is not on PyPI, so the consuming project must say where
 to get it. With uv:
@@ -28,7 +29,7 @@ to get it. With uv:
 dependencies = ["quber"]
 
 [tool.uv.sources]
-quber = { git = "https://github.com/ll4ma-lab/QuBER.git", branch = "packaging" }
+quber = { git = "https://github.com/ll4ma-lab/QuBER.git", branch = "ll4ma" }
 detectron2 = { git = "https://github.com/facebookresearch/detectron2.git", rev = "1e3e13bbf607b54f62205c4c33922521822fb298" }
 
 [tool.uv.extra-build-dependencies]
